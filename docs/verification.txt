@@ -1,0 +1,81 @@
+Successfully applied 2 migrations to schema "public", now at version v2 (execution time 00:00.046s)
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 21.47 s -- in com.nexora.DatabaseSecurityTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.175 s -- in com.nexora.ApiBoundaryTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in com.nexora.service.InventoryDomainTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in com.nexora.service.OrderDomainTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+2026-12-20T06:20:58.913Z  INFO 198 --- [nexora-api] [           main] com.nexora.NexoraApplication             : Started NexoraApplication in 10.134 seconds (process running for 10.82)
+→ Unauthorized
+→ Invalid login
+→ Administrator
+→ Register accessToken
+→ Register otherToken
+→ Identity
+→ Profile
+→ Customer
+→ Edit profile
+→ Directory
+→ Deny other customer
+→ Category
+→ Rename
+→ Product
+→ Second product
+→ Duplicate SKU
+→ Invalid product
+→ Missing product
+→ Edit
+→ Partial update
+→ Products
+→ Forbidden adjustment
+→ Stock productId
+→ Stock second
+→ Invalid delta
+→ Negative stock
+→ Insufficient stock
+→ Check stock 5
+→ Multi-line order
+→ Check stock 3
+→ Order detail
+→ Private order
+→ Private order list
+→ Order history
+→ Invalid transition
+→ Other user cancellation
+→ Cancel 200
+→ Cancel 409
+→ Check stock 5
+→ Movement history
+→ Fulfilment order
+→ PROCESSING
+→ SHIPPED
+→ DELIVERED
+→ Report summary
+→ Report orders
+→ Report inventory
+→ Deactivate
+→ Inactive product
+→ Active detail
+→ Hide inactive details
+→ Own totals
+→ Own profile only
+→ Invalid date range
+→ Category list
+→ Stock list
+→ Staff list
+→ Staff contact
+→ Edit contact
+→ Create manager
+→ Manager login
+→ Manager report
+→ Manager cannot cancel
+→ Manager cannot add staff
+→ Health
+│                requests │                65 │                0 │
+│              assertions │                74 │                0 │
+orders [201, 409, 409, 409, 409, 409]
+orders/3/cancellation [200, 409, 409, 409, 409, 409]
+PASS final stock 1 and 3 ledger entries
+PASS admin / manager / customer / responsive / console
+✓ built in 7.96s
+      Tests  4 passed (4)

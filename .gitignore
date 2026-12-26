@@ -1,0 +1,46 @@
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+target/
+*.tsbuildinfo
+*.log
+.idea/
+.vscode/
+.DS_Store
+__pycache__/
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Java backend
+**/target/
+*.class
+*.jar
+
+# React frontend
+**/node_modules/
+**/dist/
+**/build/
+
+# IDE files
+.vscode/
+.idea/
+*.iml
+
+# Logs
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Database backups
+*.sql.dump
+*.backup
+
+# Private keys
+*.pem
+*.key

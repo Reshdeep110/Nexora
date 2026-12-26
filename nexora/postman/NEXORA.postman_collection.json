@@ -1,0 +1,1790 @@
+{
+  "info": {
+    "name": "NEXORA | PostgreSQL workflow",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Unauthorized",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/orders",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\",()=>pm.response.to.have.status(401));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid login",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"missing@example.test\", \"password\": \"{{$guid}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\",()=>pm.response.to.have.status(401));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Administrator",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;if(d)pm.environment.set(\"admin\",d.accessToken);"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.environment.set('run',Date.now().toString());pm.environment.set('testPassword',pm.variables.replaceIn('{{$guid}}'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Register accessToken",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/auth/register",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"accessToken{{run}}@example.test\",\n  \"fullName\": \"Test customer\",\n  \"password\": \"{{testPassword}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));const d=pm.response.json().data;if(d)pm.environment.set(\"accessToken\",d.accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Register otherToken",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/auth/register",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"otherToken{{run}}@example.test\",\n  \"fullName\": \"Test customer\",\n  \"password\": \"{{testPassword}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));const d=pm.response.json().data;if(d)pm.environment.set(\"otherToken\",d.accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Identity",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/users/me",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profile",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/customers/me",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;if(d)pm.environment.set(\"customerId\",d.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customer",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/customers/{{customerId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Edit profile",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/v1/customers/me",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Updated customer\",\n  \"phone\": \"12345678\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Directory",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/customers?search=Updated",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Deny other customer",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/customers/{{customerId}}/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{otherToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\",()=>pm.response.to.have.status(403));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Category",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/categories",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Test {{run}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;if(d)pm.environment.set(\"categoryId\",d.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rename",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/v1/categories/{{categoryId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Testing {{run}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Product",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/products",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sku\": \"A{{run}}\",\n  \"name\": \"Keyboard\",\n  \"categoryId\": {{categoryId}},\n  \"unitPrice\": 25.5\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));const d=pm.response.json().data;if(d)pm.environment.set(\"productId\",d.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Second product",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/products",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sku\": \"B{{run}}\",\n  \"name\": \"Mouse\",\n  \"categoryId\": {{categoryId}},\n  \"unitPrice\": 25.5\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));const d=pm.response.json().data;if(d)pm.environment.set(\"second\",d.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Duplicate SKU",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/products",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sku\": \"A{{run}}\",\n  \"name\": \"Keyboard\",\n  \"categoryId\": {{categoryId}},\n  \"unitPrice\": 25.5\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid product",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/products",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sku\": \"A{{run}}\",\n  \"name\": \"Keyboard\",\n  \"categoryId\": {{categoryId}},\n  \"unitPrice\": -1\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Missing product",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/products/9223372036854775807",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Edit",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/v1/products/{{productId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sku\": \"A{{run}}\",\n  \"name\": \"Keyboard\",\n  \"categoryId\": {{categoryId}},\n  \"unitPrice\": 25.5\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Partial update",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/v1/products/{{productId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Office keyboard\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Products",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/products?search=Office&categoryId={{categoryId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Forbidden adjustment",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/inventory/adjustments",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productId\": {{productId}},\n  \"quantityDelta\": 5,\n  \"reason\": \"Test\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\",()=>pm.response.to.have.status(403));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stock productId",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/inventory/adjustments",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productId\": {{productId}},\n  \"quantityDelta\": 5,\n  \"reason\": \"Test\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stock second",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/inventory/adjustments",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productId\": {{second}},\n  \"quantityDelta\": 5,\n  \"reason\": \"Test\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid delta",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/inventory/adjustments",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productId\": {{productId}},\n  \"quantityDelta\": 0,\n  \"reason\": \"Test\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Negative stock",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/inventory/adjustments",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productId\": {{productId}},\n  \"quantityDelta\": -6,\n  \"reason\": \"Test\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Insufficient stock",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    {\n      \"productId\": {{productId}},\n      \"quantity\": 2\n    },\n    {\n      \"productId\": {{second}},\n      \"quantity\": 6\n    }\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Check stock 5",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/inventory/{{productId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;pm.test(\"Business rule\",()=>pm.expect(d.availableQuantity===5).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Multi-line order",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    {\n      \"productId\": {{productId}},\n      \"quantity\": 2\n    },\n    {\n      \"productId\": {{second}},\n      \"quantity\": 1\n    }\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));const d=pm.response.json().data;if(d)pm.environment.set(\"orderId\",d.id);pm.test(\"Business rule\",()=>pm.expect(d.totalAmount===76.5 && d.status==='CONFIRMED').to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Check stock 3",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/inventory/{{productId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;pm.test(\"Business rule\",()=>pm.expect(d.availableQuantity===3).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order detail",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/orders/{{orderId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Private order",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/orders/{{orderId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{otherToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\",()=>pm.response.to.have.status(403));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Private order list",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{otherToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;pm.test(\"Business rule\",()=>pm.expect(d.totalElements===0).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order history",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/customers/{{customerId}}/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;pm.test(\"Business rule\",()=>pm.expect(d.totalElements===1).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid transition",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/v1/orders/{{orderId}}/status",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"DELIVERED\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Other user cancellation",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/orders/{{orderId}}/cancellation",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{otherToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\",()=>pm.response.to.have.status(403));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cancel 200",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/orders/{{orderId}}/cancellation",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cancel 409",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/orders/{{orderId}}/cancellation",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Check stock 5",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/inventory/{{productId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;pm.test(\"Business rule\",()=>pm.expect(d.availableQuantity===5).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Movement history",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/inventory/{{productId}}/movements",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;pm.test(\"Business rule\",()=>pm.expect(d.length===3).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Fulfilment order",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    {\n      \"productId\": {{productId}},\n      \"quantity\": 2\n    },\n    {\n      \"productId\": {{second}},\n      \"quantity\": 1\n    }\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));const d=pm.response.json().data;if(d)pm.environment.set(\"orderId\",d.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PROCESSING",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/v1/orders/{{orderId}}/status",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"PROCESSING\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "SHIPPED",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/v1/orders/{{orderId}}/status",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"SHIPPED\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "DELIVERED",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/v1/orders/{{orderId}}/status",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"DELIVERED\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Report summary",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/reports/summary",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Report orders",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/reports/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Report inventory",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/reports/inventory",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Deactivate",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/v1/products/{{productId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));pm.test(\"Business rule\",()=>pm.expect(pm.response.text()==='').to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Inactive product",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    {\n      \"productId\": {{productId}},\n      \"quantity\": 2\n    },\n    {\n      \"productId\": {{second}},\n      \"quantity\": 1\n    }\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Active detail",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/products/{{second}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Hide inactive details",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/products/{{productId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\",()=>pm.response.to.have.status(403));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Own totals",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/reports/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;pm.test(\"Business rule\",()=>pm.expect(d.orderCount===2 && d.deliveredValue===76.5).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Own profile only",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/customers/{{customerId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{otherToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\",()=>pm.response.to.have.status(403));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid date range",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/reports/orders?from=2025-01-01&to=2024-12-31",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Category list",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/categories",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stock list",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/inventory",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Staff list",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/admin/users",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Staff contact",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/customers",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Example contact\",\n  \"email\": \"contact{{run}}@example.test\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));const d=pm.response.json().data;if(d)pm.environment.set(\"contactId\",d.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Edit contact",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/v1/customers/{{contactId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Updated contact\",\n  \"phone\": \"555-0123\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create manager",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/admin/users",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Operations\",\n  \"email\": \"ops{{run}}@example.test\",\n  \"password\": \"{{testPassword}}\",\n  \"role\": \"INVENTORY_MANAGER\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Manager login",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"ops{{run}}@example.test\",\n  \"password\": \"{{testPassword}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;if(d)pm.environment.set(\"manager\",d.accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Manager report",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/reports/inventory",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{manager}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Manager cannot cancel",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/orders/{{orderId}}/cancellation",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{manager}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\",()=>pm.response.to.have.status(403));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Manager cannot add staff",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/admin/users",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{manager}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Operations\",\n  \"email\": \"ops{{run}}@example.test\",\n  \"password\": \"{{testPassword}}\",\n  \"role\": \"ADMIN\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\",()=>pm.response.to.have.status(403));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/health",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));const d=pm.response.json().data;"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
